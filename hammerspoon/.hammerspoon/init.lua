@@ -1,4 +1,5 @@
 hs.loadSpoon("Hammerflow")
+hs.loadSpoon("AeroSpaceSwipe"):start()
 
 -- window management functions
 local cycleAppWindows = function()

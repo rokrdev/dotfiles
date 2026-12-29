@@ -85,9 +85,8 @@ gaps.inner.horizontal = 4
 gaps.inner.vertical =   4
 gaps.outer.left =       2
 gaps.outer.bottom =     2
-# Bar strip is margin(10)+height(40)=50pt (bar.lua); 45 tucks windows 5pt under the blur.
-# Keyed by display name since main/secondary flip per machine; notches measure from notch bottom.
-gaps.outer.top =        [{ monitor."dell" = 45 }, { monitor."built-in" = 10 }, 45]
+# Keeps tiled windows just below the sketchybar on every display.
+gaps.outer.top =        45
 gaps.outer.right =      2
 
 # 'main' binding mode declaration

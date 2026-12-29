@@ -55,6 +55,7 @@ Set before starting; apply later changes with `:stop():start()`.
 | `commandTimeout` | `1` | CLI timeout in seconds; expiry discards queued commands. |
 | `focusFollowsMouse` | `false` | Focus monitors on pointer crossings, polled every 250 ms. |
 | `windowFocusFollowsMouse` | `false` | Focus the window under the pointer within the focused workspace, checking at most every 100 ms while moving. |
+| `skipEmptyWorkspaces` | `false` | Swipe only through non-empty workspaces on the swiped display. |
 
 Enable both options in your `andUse()` configuration for monitor and window focus:
 

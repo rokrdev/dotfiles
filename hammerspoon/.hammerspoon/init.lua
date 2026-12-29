@@ -1,5 +1,7 @@
 hs.loadSpoon("Hammerflow")
-hs.loadSpoon("AeroSpaceSwipe"):start()
+local swipe = hs.loadSpoon("AeroSpaceSwipe")
+swipe.skipEmptyWorkspaces = true
+swipe:start()
 
 -- window management functions
 local cycleAppWindows = function()

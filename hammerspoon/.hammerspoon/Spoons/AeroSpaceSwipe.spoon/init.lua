@@ -579,9 +579,15 @@ function Controller:handleTouches(touches)
 		self.pointerTap:start()
 		self.blockMomentum = false
 		self.momentumTimeout:stop()
+		local workspaceCommand = self.options.skipEmptyWorkspaces
+				-- "|" binds tighter than "&&", so the list is read after focusing.
+				and "list-workspaces --monitor focused --empty no | workspace --stdin"
+			or "workspace --no-stdin"
 		local expression = "focus-monitor "
 			.. quoteArgument(displayPattern(screen:name()))
-			.. " && workspace --no-stdin --wrap-around "
+			.. " && "
+			.. workspaceCommand
+			.. " --wrap-around "
 			.. (direction == "left" and "next" or "prev")
 		local pointer = self.runtime.mouse.absolutePosition()
 		self:queueCommand({
@@ -697,6 +703,7 @@ local Spoon = {
 	commandTimeout = 1,
 	focusFollowsMouse = false,
 	windowFocusFollowsMouse = false,
+	skipEmptyWorkspaces = false,
 	_controllerModule = ControllerModule, -- Internal constructors for local tests.
 	_hotkeys = {},
 	_mapping = {},
@@ -778,6 +785,7 @@ function Spoon:start()
 		logger = self.logger,
 		focusFollowsMouse = self.focusFollowsMouse,
 		windowFocusFollowsMouse = self.windowFocusFollowsMouse,
+		skipEmptyWorkspaces = self.skipEmptyWorkspaces,
 	}
 	local function fail(message)
 		self._startError = message
@@ -796,6 +804,9 @@ function Spoon:start()
 	end
 	if type(options.windowFocusFollowsMouse) ~= "boolean" then
 		return fail("windowFocusFollowsMouse must be a boolean")
+	end
+	if type(options.skipEmptyWorkspaces) ~= "boolean" then
+		return fail("skipEmptyWorkspaces must be a boolean")
 	end
 	local path, err = findAeroSpace(self.aerospacePath)
 	if not path then

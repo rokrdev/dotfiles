@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
-# helix-rex — open a registered tool (lazygit, scooter, yazi) in a Rex pane
+# helix-rex — open a registered tool (gitui, lazygit, scooter, yazi) in a Rex pane
 # split to the right of the current (Helix) pane.
 #
 # Bind it to Helix keys, e.g.:
-#   g = { label = "LazyGit", command = [":write-all", ":sh helix-rex lazygit", ":redraw"] }
+#   g = { label = "GitUI", command = [":write-all", ":sh helix-rex gitui", ":redraw"] }
+#   b = { label = "GitUI on Blamed Commit", command = [":write", ":sh helix-rex gitui --blame '%{file_path_absolute}' %{cursor_line}", ":redraw"] }
 #   G = { label = "LazyGit on Blamed Commit", command = [":write", ":sh helix-rex lazygit --blame '%{file_path_absolute}' %{cursor_line}", ":redraw"] }
 #
 # Subcommands:
 #   helix-rex <tool> [args...]  open <tool> in a pane split right
 #   helix-rex lazygit --blame <file> <line>  open LazyGit on the files of the commit blamed for that line
+#   helix-rex gitui --blame <file> <line>    open GitUI at the blamed commit, file and line
 #   helix-rex <tool> --close    close <tool>'s pane
 #   helix-rex --list            list registered tools
 #   helix-rex --help            show usage
@@ -18,8 +20,8 @@
 #     label scan, process check) and focuses it
 #   - otherwise splits the current pane right (50%, focused) and runs <tool>;
 #     the pane closes when the tool exits; args are forwarded
-#   - LazyGit's file editor is routed back to the originating Helix pane, then
-#     the LazyGit pane closes; Git metadata files still open in blocking `hx`
+#   - LazyGit's and GitUI's file editor is routed back to the originating Helix
+#     pane, then the tool pane closes; Git metadata files still open in blocking `hx`
 #
 # Rex splits any direction, but this script always splits right. `--side` and
 # `--right` are accepted and ignored. Rex targets $REX_SESSION, so no -s flags.
@@ -33,14 +35,16 @@ usage() {
   cat <<'EOF'
 usage: helix-rex <tool> [args...]
        helix-rex lazygit --blame <file> <line>
+       helix-rex gitui --blame <file> <line>
        helix-rex <tool> --close
        helix-rex --list
        helix-rex --help
 
-Open a registered tool (lazygit, scooter, yazi) in a dedicated Rex pane split
+Open a registered tool (gitui, lazygit, scooter, yazi) in a dedicated Rex pane split
 to the right of the current pane, reusing an existing pane for that tool when
 present. '--close' closes the tool's pane. Tools run with the pane focused.
 'lazygit --blame' opens the files of the commit that last touched <line>.
+'gitui --blame' opens that commit at the file and line.
 EOF
 }
 
@@ -58,6 +62,10 @@ rex() { "$REX_BIN" "$@"; }
 # ${args[@]+...} keeps empty args safe under `set -u` on bash 3.2.
 tool_meta() {
   case "$1" in
+    gitui)
+      TITLE="gitui"; PROG="gitui"; FOCUS="yes"
+      CMD=(gitui ${args[@]+"${args[@]}"})
+      ;;
     lazygit)
       TITLE="lazygit"; PROG="lazygit"; FOCUS="yes"
       CMD=(lazygit ${args[@]+"${args[@]}"})
@@ -91,8 +99,8 @@ pane_tab() {
     | jq -r --arg id "$1" '.blocks[] | select(.block_id == $id) | .window_id' 2>/dev/null
 }
 
-# LazyGit runs its editor as a blocking child. Send worktree files back to the
-# Helix pane that launched LazyGit, then close the LazyGit pane.
+# LazyGit and GitUI run their editor as a blocking child. Send worktree files back
+# to the Helix pane that launched the tool, then close the tool pane.
 open_in_helix() {
   local target="${HELIX_REX_PANE:-}"
   local current="${HELIX_REX_TOOL_PANE:-${REX_BLOCK:-}}"
@@ -110,7 +118,7 @@ open_in_helix() {
     esac
   done
 
-  # Outside a managed LazyGit pane, keep the normal editor behavior.
+  # Outside a managed tool pane, keep the normal editor behavior.
   if [ -z "$target" ] || [ -z "$current" ] \
     || [ -z "$(pane_tab "$target")" ]; then
     exec hx "$@"
@@ -131,10 +139,12 @@ open_in_helix() {
   # Closing alone can leave Helix without terminal focus and hide its cursor.
   rex focus "$target" >/dev/null 2>&1 || true
 
-  local state="$STATE_DIR/helix-rex-lazygit.pane"
-  if [ -f "$state" ] && [ "$(cat "$state")" = "$current" ]; then
-    rm -f "$state"
-  fi
+  local state
+  for state in "$STATE_DIR"/helix-rex-{lazygit,gitui}.pane; do
+    if [ -f "$state" ] && [ "$(cat "$state")" = "$current" ]; then
+      rm -f "$state"
+    fi
+  done
   rex block close "$current" >/dev/null 2>&1 || true
   exit 0
 }
@@ -205,6 +215,7 @@ case "$1" in
   --help|-h) usage; exit 0 ;;
   --list)
     echo "registered tools:"
+    echo "  gitui    git TUI (optional args: --blame <file> <line>)"
     echo "  lazygit  git TUI (optional args: panel to focus, --filter <path>, or --blame <file> <line>)"
     echo "  scooter  interactive find & replace TUI"
     echo "  yazi     file manager TUI"
@@ -249,6 +260,23 @@ if [ "$TOOL" = "lazygit" ] && [ "${1:-}" = "--blame" ]; then
   set -- log -sm normal "$@"
 fi
 
+# --- gitui --blame <file> <line> ---------------------------------------------
+if [ "$TOOL" = "gitui" ] && [ "${1:-}" = "--blame" ]; then
+  [ "$#" -ge 3 ] || die "--blame needs FILE and LINE"
+  BFILE="$2"; BLINE="$3"
+  [ -f "$BFILE" ] || die "not a file: $BFILE"
+  BDIR="$(dirname "$BFILE")"
+  REPO="$(git -C "$BDIR" rev-parse --show-toplevel 2>/dev/null)" || die "not in a git repo: $BFILE"
+  BLAME="$(git -C "$BDIR" -c core.quotePath=false blame -L "$BLINE,$BLINE" --porcelain -- "$BFILE" 2>/dev/null)" \
+    || die "no blame for $BFILE:$BLINE"
+  read -r SHA ORIG_LINE _ <<<"$BLAME"
+  # All zeros means uncommitted.
+  case "$SHA" in *[!0]*) ;; *) die "line $BLINE is not committed yet" ;; esac
+  # The name at that commit, relative to the repo root; differs after renames.
+  NAME="$(printf '%s\n' "$BLAME" | sed -n 's/^filename //p')"
+  set -- "$SHA" "$NAME:$ORIG_LINE"
+fi
+
 args=("$@")
 tool_meta "$TOOL" || die "unknown tool: '$TOOL' (try 'helix-rex --list')"
 
@@ -279,8 +307,8 @@ if [ -z "$PID" ]; then
   fi
 fi
 
-# A pane in another repo can't be reused for a blame jump.
-if [ -n "$PID" ] && [ -n "$REPO" ] && ! pane_in_repo "$PID" "$REPO"; then
+# A blame jump can't reuse a pane in another repo; GitUI only takes it at launch.
+if [ -n "$PID" ] && [ -n "$REPO" ] && { [ "$TOOL" = "gitui" ] || ! pane_in_repo "$PID" "$REPO"; }; then
   rex block close "$PID" >/dev/null 2>&1
   PID=""
 fi
@@ -289,6 +317,10 @@ fi
 if [ -z "$PID" ]; then
   SPLIT_FOCUS="--focus=false"
   [ "$FOCUS" = "yes" ] && SPLIT_FOCUS="--focus=true"
+  # GitUI reads GIT_EDITOR for both file edits and commit messages.
+  if [ "$TOOL" = "gitui" ]; then
+    CMD=(env "HELIX_REX_PANE=$CUR_PID" "GIT_EDITOR=helix-rex --edit" "${CMD[@]}")
+  fi
   # Scope the Helix editor to this LazyGit only: the overlay config covers
   # file edits and GIT_EDITOR covers commit messages. The new pane's own
   # REX_BLOCK serves as HELIX_REX_TOOL_PANE.

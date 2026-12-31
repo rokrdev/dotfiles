@@ -71,7 +71,8 @@ label = "Custom"
 c = "changed_file_picker"
 f = { label = "Search and Replace", command = [":write-all", ":sh helix-rex scooter", ":redraw"] }
 s = { label = "Search with Yanked Text", command = [":write-all", ":sh helix-rex scooter --search-text '%reg{\"}'", ":redraw"] }
-g = { label = "LazyGit", command = [":write-all", ":sh helix-rex lazygit", ":redraw"] }
+g = { label = "GitUI", command = [":write-all", ":sh helix-rex gitui", ":redraw"] }
+b = { label = "GitUI on Blamed Commit", command = [":write", ":sh helix-rex gitui --blame '%{file_path_absolute}' %{cursor_line}", ":redraw"] }
 n = { label = "Files", command = [
   ':sh rm -f /tmp/unique-file',
   ':insert-output yazi "%{buffer_name}" --chooser-file=/tmp/unique-file',

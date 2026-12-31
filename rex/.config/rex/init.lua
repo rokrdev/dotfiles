@@ -35,10 +35,10 @@ local function popup(ctx, command)
 end
 
 rex.action({
-  name = "popup_lazygit",
-  title = "Popup: lazygit",
+  name = "popup_gitui",
+  title = "Popup: gitui",
   run = function(ctx)
-    popup(ctx, { "lazygit" })
+    popup(ctx, { "gitui" })
   end,
 })
 
@@ -72,7 +72,7 @@ rex.bind("cmd+s>n", "session.new")
 rex.bind("cmd+s>x", "session.close")
 rex.bind("cmd+s>r", "session.rename")
 
-rex.bind("cmd+o>g", "popup_lazygit")
+rex.bind("cmd+o>g", "popup_gitui")
 rex.bind("cmd+o>v", "popup_vault")
 rex.bind("cmd+o>f", "popup_shell")
 rex.bind("cmd+o>l", "popup_scrollback")

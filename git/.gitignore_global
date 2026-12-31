@@ -31,3 +31,4 @@ build/
 .claude/
 
 sketchybar/**/bin/
+.worktree/

@@ -29,13 +29,13 @@ abbr -a dkcd 'docker compose down'
 abbr -a dkcs 'docker compose start'
 abbr -a dkcp 'docker compose stop'
 abbr -a gtp 'git pull origin (git branch --show-current)'
-abbr -a gg lazygit
+abbr -a gg gitui
 abbr -a gtl 'git log --oneline --graph --decorate --all'
 abbr -a gtx 'git clean -fxd'
 abbr -a kbgp "kubectl get pods"
 abbr -a kbl "kubectl logs"
 abbr -a kblf "kubectl logs -f"
-abbr -a lg lazygit
+abbr -a lg gitui
 abbr -a sf 'source $FISH_CONFIG'
 abbr -a st speedtest-cli
 abbr -a top btop
